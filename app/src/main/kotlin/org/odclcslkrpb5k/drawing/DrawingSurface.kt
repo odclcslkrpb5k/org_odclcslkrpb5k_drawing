@@ -43,18 +43,37 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
             armedChanged = { onArmed(it) },
         )
     private val fillGestures =
-        FillGestures(viewToPage) { region ->
-            // Filling a region that already shows the color whole is no change: nothing to undo.
-            if (!history.showsFill(region, color) && !add(Op.Fill(region, color))) {
-                Log.w(TAG, "fill not kept")
-            }
-        }
+        FillGestures(
+            viewToPage,
+            fill = { region ->
+                // Filling a region that already shows the color whole is no change: nothing to
+                // undo.
+                if (!history.showsFill(region, color) && !add(Op.Fill(region, color))) {
+                    Log.w(TAG, "fill not kept")
+                }
+            },
+            // On a page with no coloring page: a flood from that page pixel. A flood that would
+            // change nothing is no change (nothing to undo). A page started from a coloring page it
+            // cannot read now (opened plain) has neither regions nor floods.
+            flood = { x, y ->
+                val op = Op.FloodFill(x, y, color)
+                when {
+                    history.template != null -> Unit
+                    history.isFull -> Log.w(TAG, "flood not kept: page full")
+                    // Drawn before the change is reported: its thumbnail must show the flood.
+                    finished.flood(op) -> change(history.apply(op))
+                }
+            },
+        )
     private var history = History()
 
     /** The newest stamp is selected and not yet drawn with the strokes. */
     private var stampPending = false
 
-    /** On a coloring page, a tap fills the region under the finger instead of drawing. */
+    /**
+     * The bucket: a tap fills (a coloring page's region, or a flood on any other page) instead of
+     * drawing.
+     */
     var filling: Boolean
         get() = fillGestures.on
         set(value) {
@@ -183,6 +202,13 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
             Log.w(TAG, "stroke not kept: not saveable or page full")
         }
     }
+
+    /**
+     * Whether the bucket can be used on the page shown: one with regions, or one without a coloring
+     * page.
+     */
+    val canFill: Boolean
+        get() = fillGestures.regions != null || history.template == null
 
     /** A new stamp or fill, if the page has room (the same rule as for strokes). */
     private fun add(op: Op): Boolean {

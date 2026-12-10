@@ -1,0 +1,1 @@
+sed -i 's/if (header.version >= FLOOD_SINCE \&\& header.template == null) fill(r, OP_FLOOD)/if (header.version >= FLOOD_SINCE) fill(r, OP_FLOOD)/' core/src/main/kotlin/org/odclcslkrpb5k/drawing/core/PageCodec.kt

@@ -22,8 +22,11 @@ import org.odclcslkrpb5k.drawing.core.PageId
 
 /**
  * Home: big "new page" and "coloring pages" tiles, then every saved page, newest first. A tap opens
- * a page. "Coloring pages" shows the coloring pages instead, with a tile (and Back) to return. A
- * faint dot in the bottom corner, held with two fingers, opens the parent's screen.
+ * a page. A long press on a page offers to throw it away: the page dims and a trash can appears on
+ * it, which acts only when held with one finger for two seconds while a ring fills; a tap on a
+ * page, or waiting, takes the offer back. A page thrown away goes to the parent's trash, where it
+ * can be put back. "Coloring pages" shows the coloring pages instead, with a tile (and Back) to
+ * return. A faint dot in the bottom corner, held with two fingers, opens the parent's screen.
  */
 class MainActivity : Activity() {
     private val store by lazy { PageStore(filesDir) }
@@ -42,6 +45,10 @@ class MainActivity : Activity() {
     /** While the coloring pages are shown, Back returns to the saved pages. */
     private val backToPages = OnBackInvokedCallback { refresh() }
     private var picking = false
+
+    private val throwAway by lazy {
+        ThrowAway(this, grid, store) { if (!isDestroyed) refresh() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,6 +110,7 @@ class MainActivity : Activity() {
     }
 
     private fun show(pages: List<Pair<PageId, Bitmap?>>) {
+        throwAway.withdraw()
         grid.removeAllViews()
         grid.addView(
             iconButton(R.drawable.ic_add, "new page") {
@@ -132,8 +140,8 @@ class MainActivity : Activity() {
         }
         for ((id, thumb) in pages) {
             val tile = tile(thumb, "drawing")
-            tile.setOnClickListener { open(id) }
-            grid.addView(tile, tileParams())
+            tile.setOnClickListener { if (throwAway.offering) throwAway.withdraw() else open(id) }
+            grid.addView(throwAway.offerable(id, tile), tileParams())
             if (thumb == null) redraw(id, tile)
         }
     }
@@ -185,6 +193,7 @@ class MainActivity : Activity() {
     }
 
     private fun showColoring(pages: List<Pair<String, Bitmap?>>) {
+        throwAway.withdraw()
         if (!picking) {
             picking = true
             onBackInvokedDispatcher.registerOnBackInvokedCallback(

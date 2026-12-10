@@ -169,6 +169,37 @@ class PageCodecTest :
             }
         }
 
+        "a flood fill in a version 5 page is refused, since version 5 had none" {
+            checkAll(arbFloodFill()) { flood ->
+                val bytes = PageCodec.encode(History(listOf(flood)))
+                bytes[4] = 5
+                PageCodec.decode(bytes) shouldBe Outcome.Err(DecodeError.OUT_OF_RANGE)
+            }
+        }
+
+        "a flood fill on a coloring page is refused" {
+            // History cannot hold one, so the bytes are a blank page's flood fill with a name put
+            // in.
+            val blank = PageCodec.encode(History(listOf(Op.FloodFill(1, 1, Argb(0)))))
+            val bytes =
+                blank.copyOfRange(0, 6) +
+                    byteArrayOf(1, 'a'.code.toByte()) +
+                    blank.copyOfRange(7, blank.size)
+            PageCodec.decode(bytes) shouldBe Outcome.Err(DecodeError.OUT_OF_RANGE)
+        }
+
+        "a flood fill off the page is refused" {
+            for ((x, y) in listOf(Page.WIDTH.toInt() to 0, 0 to Page.HEIGHT.toInt(), 0xFFFF to 0)) {
+                val bytes = PageCodec.encode(History(listOf(Op.FloodFill(0, 0, Argb(0)))))
+                // The flood's x and y follow the header (11 bytes), the count and its kind byte.
+                bytes[12] = x.toByte()
+                bytes[13] = (x shr 8).toByte()
+                bytes[14] = y.toByte()
+                bytes[15] = (y shr 8).toByte()
+                PageCodec.decode(bytes) shouldBe Outcome.Err(DecodeError.OUT_OF_RANGE)
+            }
+        }
+
         "a fill on a page with no coloring page is refused" {
             // History cannot hold one, so the bytes are a page with coloring page "a" and one fill,
             // with the name taken out: length byte 0, and the name's one byte removed.

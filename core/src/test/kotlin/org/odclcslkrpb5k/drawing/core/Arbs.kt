@@ -62,12 +62,31 @@ fun arbStamp(stamps: List<Stamp> = Stamp.entries): Arb<StampData> =
 fun arbFill(): Arb<Op.Fill> =
     Arb.bind(Arb.int(1, MAX_REGION), Arb.int()) { region, color -> Op.Fill(region, Argb(color)) }
 
-/** An operation; fills only when [fills], since only a page with a template has regions. */
-fun arbOp(fills: Boolean = false): Arb<Op> =
-    Arb.bind(arbStroke(), arbStamp(), arbFill(), Arb.int(0, 3)) { stroke, stamp, fill, pick ->
+/** A flood fill anywhere on the page, the corners included. */
+fun arbFloodFill(): Arb<Op.FloodFill> =
+    Arb.bind(
+        Arb.int(0, Page.WIDTH.toInt() - 1),
+        Arb.int(0, Page.HEIGHT.toInt() - 1),
+        Arb.int(),
+    ) { x, y, color ->
+        Op.FloodFill(x, y, Argb(color))
+    }
+
+/**
+ * An operation. A page with a template ([fills]) fills by region; one without floods instead
+ * ([floods]: version 6 on).
+ */
+fun arbOp(fills: Boolean = false, floods: Boolean = !fills): Arb<Op> =
+    Arb.bind(arbStroke(), arbStamp(), arbFill(), arbFloodFill(), Arb.int(0, 3)) {
+        stroke,
+        stamp,
+        fill,
+        flood,
+        pick ->
         when {
             pick == 0 -> Op.AddStamp(stamp)
             pick == 1 && fills -> fill
+            pick == 1 && floods -> flood
             else -> Op.AddStroke(stroke)
         }
     }

@@ -12,13 +12,20 @@ import org.odclcslkrpb5k.drawing.core.Hold
 import org.odclcslkrpb5k.drawing.core.HoldRule
 
 /**
- * A control that acts only when held by the parent's rule (core [Hold]): the gate's faint dot on
- * home, and the parent screen's "empty the trash" (with an [icon]). While the hold is good a ring
- * fills around it, so the parent knows to keep holding; [onHeld] runs once per touch when the ring
- * is full. An accessibility click does nothing: only the hold acts.
+ * A control that acts only when held by its [rule] (core [Hold]), the parent's unless set: the
+ * gate's faint dot on home, the parent screen's "empty the trash" (with an [icon]), and the child's
+ * own trash can on a drawing she chose to throw away (the child's rule, [childHold]). While the
+ * hold is good a ring fills around it, so the parent knows to keep holding; [onHeld] runs once per
+ * touch when the ring is full. An accessibility click does nothing: only the hold acts.
  */
 class HoldButton(context: Context) : View(context) {
-    private val rule = context.parentHold()
+    /** What counts as held; set before the first touch. */
+    var rule: HoldRule = context.parentHold()
+        set(value) {
+            field = value
+            hold = Hold(value)
+        }
+
     private var hold = Hold(rule)
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DOT_COLOR }
     private val ring =
@@ -143,3 +150,13 @@ fun Context.parentHold(): HoldRule =
 
 private const val PARENT_HOLD_MS = 3_000L
 private const val PARENT_SLOP_DP = 24
+
+/**
+ * One finger held still for two seconds: what she does on purpose to throw a drawing away, and not
+ * by brushing past it.
+ */
+fun Context.childHold(): HoldRule =
+    HoldRule(fingers = 1, holdMs = CHILD_HOLD_MS, slop = dp(CHILD_SLOP_DP).toFloat())
+
+private const val CHILD_HOLD_MS = 2_000L
+private const val CHILD_SLOP_DP = 40

@@ -63,7 +63,8 @@ class FillsView(context: Context) : View(context) {
                 is Op.AddStroke ->
                     if (op.stroke.brush.kind == BrushKind.ERASER)
                         marks.stroke(pageCanvas, op.stroke)
-                is Op.AddStamp -> Unit
+                is Op.AddStamp,
+                is Op.FloodFill -> Unit
             }
         }
         invalidate()

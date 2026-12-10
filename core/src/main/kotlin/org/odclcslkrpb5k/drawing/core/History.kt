@@ -10,6 +10,18 @@ sealed interface Op {
 
     /** A coloring page's region filled with a color; only a page with a template has regions. */
     data class Fill(val region: Int, val color: Argb) : Op
+
+    /**
+     * The bucket on a page with no coloring page: the area around page pixel ([x], [y]) that looks
+     * like it, on her marks as they are at this point, takes [color] ([FloodFill]).
+     */
+    data class FloodFill(val x: Int, val y: Int, val color: Argb) : Op {
+        init {
+            require(x in 0 until Page.WIDTH.toInt() && y in 0 until Page.HEIGHT.toInt()) {
+                "a flood fill off the page"
+            }
+        }
+    }
 }
 
 /**
@@ -28,6 +40,10 @@ data class History(
         // one could never be saved.
         require(template != null || (done + undone).none { it is Op.Fill }) {
             "a fill on a page with no coloring page"
+        }
+        // A coloring page fills by its regions; the bucket floods only on a page without one.
+        require(template == null || (done + undone).none { it is Op.FloodFill }) {
+            "a flood fill on a coloring page"
         }
     }
 

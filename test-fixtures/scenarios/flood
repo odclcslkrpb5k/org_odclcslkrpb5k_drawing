@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# The bucket on a blank page: a closed square drawn with four strokes, the bucket tapped inside fills
+# only the inside; a second color tapped outside fills the paper around it and leaves the inside;
+# undo takes back only the outside; the gallery tile and the reopened page keep the inside.
+#
+# Screen points: the square's corners (700,300) and (1100,700); inside (900,500); outside
+# (400,900). Medium pen, 18 page px, ~15 screen px: the strokes meet at the corners.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+PURPLE="122 75 224" # the default color, 0xFF7A4BE0
+RED="229 57 53"     # the top swatch, 0xFFE53935
+adb shell am start -W -n $pkg/.MainActivity >/dev/null
+home_open
+tap $NEW_TILE
+page_open
+adb shell "$(drag 700 300 1100 300); $(drag 1100 300 1100 700); $(drag 1100 700 700 700); $(drag 700 700 700 300)"
+sleep 1
+tap $FILL_BUTTON
+sleep 1
+tap 900 500
+sleep 1
+capture flood-inside
+failed=0
+colored 900 500 $PURPLE || { echo "scenario: the inside of the square was not filled"; failed=1; }
+colored 712 312 $PURPLE || { echo "scenario: the fill stopped short of the square's corner"; failed=1; }
+inked 400 900 && { echo "scenario: the fill leaked out of the square"; failed=1; }
+tap $RED_SWATCH
+sleep 1
+tap 400 900
+sleep 1
+capture flood-outside
+colored 400 900 $RED || { echo "scenario: the paper outside was not filled"; failed=1; }
+colored 1700 150 $RED || { echo "scenario: the outside fill did not reach the far corner"; failed=1; }
+colored 900 500 $PURPLE || { echo "scenario: the outside fill covered the inside"; failed=1; }
+tap $UNDO_BUTTON
+sleep 1
+capture flood-undone
+inked 400 900 && { echo "scenario: undo left the outside fill"; failed=1; }
+colored 900 500 $PURPLE || { echo "scenario: undo took the inside fill too"; failed=1; }
+# The gallery tile (page drawn at 1/6, centred in the saved tile) shows the inside fill.
+adb shell "input tap $HOME_BUTTON"
+home_open
+capture flood-home
+colored $SAVED_TILE $PURPLE || { echo "scenario: the gallery tile does not show the fill"; failed=1; }
+tap $SAVED_TILE
+page_open
+capture flood-reopened
+colored 900 500 $PURPLE || { echo "scenario: the fill did not survive reopening"; failed=1; }
+inked 400 900 && { echo "scenario: the reopened page has the undone fill"; failed=1; }
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario flood: filled inside, outside, undone, kept"

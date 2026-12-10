@@ -7,9 +7,10 @@ import org.odclcslkrpb5k.drawing.core.Outcome
 import org.odclcslkrpb5k.drawing.core.PageId
 
 /**
- * Pages the parent put aside, under `trash/` (outside the backup): each page's directory with its
- * thumbnail and photo beside it, so the trash shows what each page was and a page put back keeps
- * its picture. Only the parent screen uses it; nothing the child can reach deletes a page.
+ * Pages put aside, under `trash/` (outside the backup): each page's directory with its thumbnail
+ * and photo beside it, so the trash shows what each page was and a page put back keeps its picture.
+ * The child puts a page here from home (a long press, then a held trash can); only the parent
+ * screen puts one back or empties the trash, so nothing the child can reach deletes a page.
  */
 class PageTrash(filesDir: File, private val store: PageStore) {
     private val trash = File(filesDir, "trash")

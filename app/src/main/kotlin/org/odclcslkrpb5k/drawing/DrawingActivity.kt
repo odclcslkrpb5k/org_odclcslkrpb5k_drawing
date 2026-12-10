@@ -40,11 +40,12 @@ private val SWATCHES =
     )
 
 /**
- * One page: home, undo and redo on the left, the page in the middle, colors on the right; a page
- * started from a coloring page also has the fill tool. Nothing is shown, and no touch is taken,
- * until the page is read: a stroke can never land on a page that is then replaced. A page that
- * cannot be read is never written over; the screen closes instead. The page is saved after every
- * change and whenever the screen stops being in front.
+ * One page: home, brushes, the fill tool, stamps, undo and redo on the left, the page in the
+ * middle, colors on the right. A page started from a coloring page that can no longer be read opens
+ * without the fill tool (it has no regions, and floods only belong on pages without one). Nothing
+ * is shown, and no touch is taken, until the page is read: a stroke can never land on a page that
+ * is then replaced. A page that cannot be read is never written over; the screen closes instead.
+ * The page is saved after every change and whenever the screen stops being in front.
  */
 class DrawingActivity : Activity() {
     private val surface by lazy { DrawingSurface(this) }
@@ -163,8 +164,8 @@ class DrawingActivity : Activity() {
     }
 
     private fun open(page: PageId, history: History, coloring: Coloring?, photo: Bitmap?) {
-        setContentView(layout(coloring != null))
         surface.show(history, coloring, photo)
+        setContentView(layout(surface.canFill))
         opened = page
         PageSaves.open(page, this)
         surface.onChange = { changed ->
@@ -182,10 +183,10 @@ class DrawingActivity : Activity() {
     }
 
     /**
-     * Home at the top; the fill tool (on a coloring page), stamps, undo and redo at the bottom,
-     * under the child's hand.
+     * Home at the top; the fill tool (when the page can be filled), stamps, undo and redo at the
+     * bottom, under the child's hand.
      */
-    private fun toolsRail(coloring: Boolean): View =
+    private fun toolsRail(fillable: Boolean): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -199,7 +200,7 @@ class DrawingActivity : Activity() {
             )
             addView(brushes.button, square())
             addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
-            if (coloring) addView(bucket, square())
+            if (fillable) addView(bucket, square())
             addView(stamps.button, square())
             addView(
                 iconButton(R.drawable.ic_undo, "undo") {
@@ -232,8 +233,8 @@ class DrawingActivity : Activity() {
             }
         }
 
-    private fun layout(coloring: Boolean): View {
-        val tools = toolsRail(coloring)
+    private fun layout(fillable: Boolean): View {
+        val tools = toolsRail(fillable)
         surface.onArmed = { face -> stamps.showArmed(face) }
         surface.onTouched = closeTrays
         val colors = colorsRail()

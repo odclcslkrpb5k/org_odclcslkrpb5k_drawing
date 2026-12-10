@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Throwing a drawing away from home: a long press dims it and shows its trash can; a tap on the
+# drawing takes the offer back (and opens nothing); a quick tap on the can does nothing; one finger
+# held on the can throws the drawing away: it leaves home and is in the parent's trash, not deleted.
+#
+# The can sits in the middle of the saved tile; its pale face is 120 px across at this density (40 dp radius), the
+# bin icon in its middle, so (1158,215) is on the face beside the icon.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+FACE="255 224 224" # HoldButton's face, 0xFFFFE0E0
+LAVENDER="244 238 255" # home's background
+adb shell am start -W -n $pkg/.MainActivity >/dev/null
+home_open
+tap $NEW_TILE
+page_open
+adb shell "$(drag 700 400 1100 600)"
+sleep 1
+adb shell "input tap $HOME_BUTTON"
+home_open
+pages() { command adb shell run-as $pkg ls files/drawings 2>/dev/null | tr -d '\r' | grep -c . || true; }
+trashed() { command adb shell run-as $pkg ls files/trash 2>/dev/null | tr -d '\r' | grep -vc '\.' || true; }
+failed=0
+[ "$(pages)" -eq 1 ] || { echo "scenario: the drawing was not saved"; exit 1; }
+adb shell input swipe $SAVED_TILE $SAVED_TILE 1200
+sleep 1
+capture throw-offered
+colored 1158 215 $FACE || { echo "scenario: a long press showed no trash can"; failed=1; }
+# A tap on the drawing takes the offer back and does not open it.
+tap 1000 120
+sleep 1
+capture throw-withdrawn
+colored 1158 215 $FACE && { echo "scenario: a tap did not take the offer back"; failed=1; }
+colored 1850 64 229 57 53 && { echo "scenario: the tap that took the offer back opened the page"; failed=1; }
+adb shell input swipe $SAVED_TILE $SAVED_TILE 1200
+sleep 1
+# A quick tap on the can is not a hold.
+tap $SAVED_TILE
+sleep 3
+[ "$(pages)" -eq 1 ] || { echo "scenario: a tap on the trash can threw the drawing away"; failed=1; }
+adb shell input swipe $SAVED_TILE $SAVED_TILE 1200
+sleep 1
+adb shell input swipe $SAVED_TILE $SAVED_TILE 2800
+sleep 2
+home_open
+capture throw-done
+[ "$(pages)" -eq 0 ] || { echo "scenario: the held trash can did not throw the drawing away"; failed=1; }
+[ "$(trashed)" -eq 1 ] || { echo "scenario: the drawing is not in the parent's trash"; failed=1; }
+colored $SAVED_TILE $LAVENDER || { echo "scenario: home still shows the drawing"; failed=1; }
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario throw-away: offered, withdrawn, tap ignored, held, in the trash"

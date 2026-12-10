@@ -60,7 +60,9 @@ class HistoryTest :
                 s,
                 r,
                 c ->
-                val filled = History(page.done, template = "star").apply(Op.Fill(r, Argb(c)))
+                val filled =
+                    History(page.done.filterNot { it is Op.FloodFill }, template = "star")
+                        .apply(Op.Fill(r, Argb(c)))
                 filled.showsFill(r, Argb(c)) shouldBe true
                 filled.showsFill(r, Argb(c xor 1)) shouldBe false
                 // A stroke that is not an eraser leaves the fill whole.
@@ -73,7 +75,7 @@ class HistoryTest :
         }
 
         "undo, redo and every change keep the coloring page" {
-            checkAll(arbHistory(), arbOp()) { page, op ->
+            checkAll(arbHistory(), arbOp(floods = false)) { page, op ->
                 page.undo().template shouldBe page.template
                 page.undo().redo().template shouldBe page.template
                 page.apply(op).template shouldBe page.template
@@ -98,6 +100,18 @@ class HistoryTest :
             shouldThrow<IllegalArgumentException> { History(listOf(fill)) }
             shouldThrow<IllegalArgumentException> { History(undone = listOf(fill)) }
             shouldThrow<IllegalArgumentException> { History().apply(fill) }
+        }
+
+        "a flood fill cannot be on a coloring page, done or undone, nor off the page" {
+            val flood = Op.FloodFill(0, 0, Argb(0))
+            shouldThrow<IllegalArgumentException> { History(listOf(flood), template = "star") }
+            shouldThrow<IllegalArgumentException> {
+                History(undone = listOf(flood), template = "a")
+            }
+            shouldThrow<IllegalArgumentException> { History(template = "star").apply(flood) }
+            shouldThrow<IllegalArgumentException> { Op.FloodFill(-1, 0, Argb(0)) }
+            shouldThrow<IllegalArgumentException> { Op.FloodFill(0, Page.HEIGHT.toInt(), Argb(0)) }
+            History().apply(Op.FloodFill(1919, 1199, Argb(0))).done.size shouldBe 1
         }
 
         "the strokes are the done operations, in order" {

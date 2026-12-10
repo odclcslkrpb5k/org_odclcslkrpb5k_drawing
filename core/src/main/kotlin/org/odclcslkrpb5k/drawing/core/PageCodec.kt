@@ -22,28 +22,32 @@ enum class DecodeError {
  *             points: x f32, y f32, elapsed-ms i64, pressure f32
  *     stamp:  kind u8 = 2 | face u8 | x f32 | y f32 | size f32            (version 2 on)
  *     fill:   kind u8 = 3 | region u32 | color i32                         (version 3 on)
+ *     flood:  kind u8 = 4 | x u16 | y u16 | color i32                      (version 6 on)
  *
  * The writer writes [VERSION]; the reader also accepts versions 1 (strokes only), 2 (no template,
- * no fills), 3 (no eraser strokes) and 4 (faces only, no clip-art stamps), whose layouts are this
- * one without those parts (SV-24). Versions 4 and 5 changed no layout: each marks pages an older
- * app must refuse by version rather than by an unknown brush or stamp, which it would take for
- * damage and skip to an older save. A fill is read only on a page with a template; whether its
- * region exists is the app's to check against the page. Every stroke and stamp read must be
- * saveable (Ink refuses a stroke whose time runs backwards). The reader checks every length against
- * what remains before reading, so a damaged file is an error value, never an exception or an
- * oversized allocation.
+ * no fills), 3 (no eraser strokes), 4 (faces only, no clip-art stamps) and 5 (no flood fills),
+ * whose layouts are this one without those parts (SV-24). Versions 4 and 5 changed no layout: each
+ * marks pages an older app must refuse by version rather than by an unknown brush or stamp, which
+ * it would take for damage and skip to an older save. A fill is read only on a page with a
+ * template, a flood fill only on a page without one and only on the page; whether a fill's region
+ * exists is the app's to check against the page. Every stroke and stamp read must be saveable (Ink
+ * refuses a stroke whose time runs backwards). The reader checks every length against what remains
+ * before reading, so a damaged file is an error value, never an exception or an oversized
+ * allocation.
  */
 object PageCodec {
-    const val VERSION: Int = 5
+    const val VERSION: Int = 6
     private const val OLDEST_READABLE = 1
     private const val MAGIC = 0x5752444F // "ODRW" read little-endian
     private const val OP_STROKE = 1
     private const val OP_STAMP = 2
     private const val OP_FILL = 3
+    private const val OP_FLOOD = 4
     private const val OP_STAMP_SINCE = 2
     private const val TEMPLATE_SINCE = 3
     private const val ERASER_SINCE = 4
     private const val CLIP_ART_SINCE = 5
+    private const val FLOOD_SINCE = 6
     private const val MAGIC_AND_VERSION_BYTES = 4 + 2
     private const val COUNT_BYTES = 4
     private const val STROKE_HEADER_BYTES = 1 + 4 + 4 + 4
@@ -51,6 +55,8 @@ object PageCodec {
     private const val STAMP_BODY_BYTES = 1 + 4 + 4 + 4
     /** After its kind byte: region u32, color i32. */
     private const val FILL_BODY_BYTES = 4 + 4
+    /** After its kind byte: x u16, y u16, color i32; the same size as a fill. */
+    private const val FLOOD_BODY_BYTES = FILL_BODY_BYTES
     private const val POINT_BYTES = 4 + 4 + 8 + 4
     private const val U16 = 0xFFFF
     private const val U8 = 0xFF
@@ -69,6 +75,7 @@ object PageCodec {
                                 STROKE_HEADER_BYTES + op.stroke.points.size * POINT_BYTES
                             is Op.AddStamp -> STAMP_BODY_BYTES
                             is Op.Fill -> FILL_BODY_BYTES
+                            is Op.FloodFill -> FLOOD_BODY_BYTES
                         }
                 }
         val out = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
@@ -84,6 +91,12 @@ object PageCodec {
                 is Op.Fill -> {
                     out.put(OP_FILL.toByte())
                     out.putInt(op.region)
+                    out.putInt(op.color.value)
+                }
+                is Op.FloodFill -> {
+                    out.put(OP_FLOOD.toByte())
+                    out.putShort(op.x.toShort())
+                    out.putShort(op.y.toShort())
                     out.putInt(op.color.value)
                 }
             }
@@ -179,13 +192,26 @@ object PageCodec {
                 if (header.version >= OP_STAMP_SINCE) stamp(r, header.version)
                 else Outcome.Err(DecodeError.OUT_OF_RANGE)
             OP_FILL ->
-                if (header.template != null) fill(r) else Outcome.Err(DecodeError.OUT_OF_RANGE)
+                if (header.template != null) fill(r, OP_FILL)
+                else Outcome.Err(DecodeError.OUT_OF_RANGE)
+            OP_FLOOD ->
+                if (header.version >= FLOOD_SINCE && header.template == null) fill(r, OP_FLOOD)
+                else Outcome.Err(DecodeError.OUT_OF_RANGE)
             else -> Outcome.Err(DecodeError.OUT_OF_RANGE)
         }
     }
 
-    private fun fill(r: Reader): Outcome<Op, DecodeError> {
+    /** A coloring page's fill ([OP_FILL]) or a flood on a page without one ([OP_FLOOD]). */
+    private fun fill(r: Reader, kind: Int): Outcome<Op, DecodeError> {
         if (r.remaining() < FILL_BODY_BYTES) return Outcome.Err(DecodeError.TRUNCATED)
+        if (kind == OP_FLOOD) {
+            val x = r.short() and U16
+            val y = r.short() and U16
+            val color = Argb(r.int())
+            val on = x < Page.WIDTH.toInt() && y < Page.HEIGHT.toInt()
+            return if (on) Outcome.Ok(Op.FloodFill(x, y, color))
+            else Outcome.Err(DecodeError.OUT_OF_RANGE)
+        }
         val region = r.int()
         val color = Argb(r.int())
         if (region < 1) return Outcome.Err(DecodeError.OUT_OF_RANGE)
