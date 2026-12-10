@@ -7,6 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 dir=${1:-$HOME/.config/odclcslkrpb5k-android}
 [ -f "$dir/release.jks" ] || { echo "sign: no release key at $dir/release.jks (tools/release/make-key)" >&2; exit 1; }
+# The build needs room; a full disk would stop it partway with a confusing error.
+free_gb=$(( $(df --output=avail -k "$(docker info --format '{{.DockerRootDir}}')" | tail -1) / 1048576 ))
+[ "$free_gb" -ge 10 ] || { echo "sign: only ${free_gb} GB free for Docker; need 10 (try: docker builder prune --filter until=24h)" >&2; exit 1; }
 docker compose build check
 # The build runs offline from the image's cache, with the working tree mounted for its output.
 docker compose run --rm dev ./gradlew --offline --no-daemon --console=plain -q :app:assembleRelease
