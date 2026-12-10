@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# The mirror tool: on, it shows a dashed guide down the page's middle; a stroke on the left half is
+# also drawn reflected on the right half; one undo takes both halves and redo brings both back;
+# the reopened page keeps both. Off again, the guide goes and a stroke is drawn once.
+#
+# Page to screen: x = 168 + 0.8375 px, y = 97.5 + 0.8375 py. The page's middle, px 960, is screen
+# x 972; its first guide dash covers page y 0..24, screen y 98..117. A stroke at screen x 400 is
+# page x 277; its reflection is page x 1643, screen x 1544.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+adb shell am start -W -n $pkg/.MainActivity >/dev/null
+home_open
+tap $NEW_TILE
+page_open
+failed=0
+capture mirror-off
+inked 972 107 && { echo "scenario: a guide shows before the mirror is on"; failed=1; }
+tap $MIRROR_BUTTON
+sleep 1
+capture mirror-on
+inked 972 107 || { echo "scenario: the mirror shows no guide down the middle"; failed=1; }
+adb shell "$(drag 400 300 400 700)"
+sleep 1
+capture mirror-drawn
+inked_column 400 450 550 || { echo "scenario: the stroke itself was not drawn"; failed=1; }
+inked_column 1544 450 550 || { echo "scenario: the stroke's reflection was not drawn"; failed=1; }
+inked_column 1300 450 550 && { echo "scenario: the reflection landed in the wrong place"; failed=1; }
+tap $UNDO_BUTTON
+sleep 1
+capture mirror-undone
+inked_column 400 450 550 && { echo "scenario: undo left the stroke"; failed=1; }
+inked_column 1544 450 550 && { echo "scenario: one undo left the reflection"; failed=1; }
+tap $REDO_BUTTON
+sleep 1
+capture mirror-redone
+inked_column 1544 450 550 || { echo "scenario: redo did not bring the reflection back"; failed=1; }
+# Off: the guide goes, and a new stroke is drawn once.
+tap $MIRROR_BUTTON
+sleep 1
+adb shell "$(drag 600 300 600 700)"
+sleep 1
+capture mirror-off-again
+inked 972 107 && { echo "scenario: the guide stayed after the mirror was turned off"; failed=1; }
+inked_column 600 450 550 || { echo "scenario: a stroke with the mirror off was not drawn"; failed=1; }
+inked_column 1344 450 550 && { echo "scenario: a stroke with the mirror off was reflected"; failed=1; }
+adb shell "input tap $HOME_BUTTON"
+home_open
+tap $SAVED_TILE
+page_open
+capture mirror-reopened
+inked_column 400 450 550 || { echo "scenario: the reopened page lost the stroke"; failed=1; }
+inked_column 1544 450 550 || { echo "scenario: the reopened page lost the reflection"; failed=1; }
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario mirror: guide, reflected, undone as one, redone, off again, kept"

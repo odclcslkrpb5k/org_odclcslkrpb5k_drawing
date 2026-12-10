@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mirror tool: a heart whose two halves are each other's reflection, across a dashed line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FFF06292" android:strokeColor="#FF5B3FA8" android:strokeWidth="2"
+        android:strokeLineJoin="round"
+        android:pathData="M22.5,15 C19,6 7,6 7,17 C7,26 16,32 22.5,39 Z" />
+    <path android:fillColor="#FFF8BBD0" android:strokeColor="#FF5B3FA8" android:strokeWidth="2"
+        android:strokeLineJoin="round"
+        android:pathData="M25.5,15 C29,6 41,6 41,17 C41,26 32,32 25.5,39 Z" />
+    <path android:fillColor="#FF5B3FA8"
+        android:pathData="M23,3 h2 v5 h-2 Z M23,11 h2 v5 h-2 Z M23,19 h2 v5 h-2 Z M23,27 h2 v5 h-2 Z M23,35 h2 v5 h-2 Z M23,43 h2 v3 h-2 Z" />
+</vector>

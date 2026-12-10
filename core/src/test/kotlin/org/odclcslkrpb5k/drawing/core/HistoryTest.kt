@@ -2,10 +2,12 @@ package org.odclcslkrpb5k.drawing.core
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.int
 import io.kotest.property.checkAll
+import kotlin.math.abs
 
 class HistoryTest :
     StringSpec({
@@ -100,6 +102,28 @@ class HistoryTest :
             shouldThrow<IllegalArgumentException> { History(listOf(fill)) }
             shouldThrow<IllegalArgumentException> { History(undone = listOf(fill)) }
             shouldThrow<IllegalArgumentException> { History().apply(fill) }
+        }
+
+        "a mirrored stroke draws the stroke and its reflection across the page's middle" {
+            checkAll(arbStroke()) { stroke ->
+                stroke.mirrored().isSaveable() shouldBe stroke.isSaveable()
+                Op.AddStroke(stroke).drawn shouldBe listOf(stroke)
+                Op.AddStroke(stroke, mirrored = true).drawn shouldBe
+                    listOf(stroke, stroke.mirrored())
+                for ((a, b) in stroke.points.zip(stroke.mirrored().points)) {
+                    // Within float rounding of the page's width; replay always reflects the
+                    // saved stroke, never a reflection's reflection.
+                    abs(a.x + b.x - Page.WIDTH) shouldBeLessThanOrEqual 0.01f
+                    b.y shouldBe a.y
+                }
+            }
+        }
+
+        "one undo takes a mirrored stroke's both halves" {
+            checkAll(arbHistory(), arbStroke()) { page, stroke ->
+                val drawn = page.apply(Op.AddStroke(stroke, mirrored = true))
+                drawn.undo().done shouldBe page.done
+            }
         }
 
         "a flood fill cannot be on a coloring page, done or undone, nor off the page" {

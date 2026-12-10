@@ -13,7 +13,6 @@ import org.odclcslkrpb5k.drawing.core.Argb
 import org.odclcslkrpb5k.drawing.core.BrushKind
 import org.odclcslkrpb5k.drawing.core.Op
 import org.odclcslkrpb5k.drawing.core.Page
-import org.odclcslkrpb5k.drawing.core.StrokeData
 
 /**
  * The page's bottom: a photo she took (the selfie stretch), then a coloring page's filled regions,
@@ -60,9 +59,7 @@ class FillsView(context: Context) : View(context) {
         for (op in ops) {
             when (op) {
                 is Op.Fill -> paintRegion(op.region, op.color)
-                is Op.AddStroke ->
-                    if (op.stroke.brush.kind == BrushKind.ERASER)
-                        marks.stroke(pageCanvas, op.stroke)
+                is Op.AddStroke -> if (op.stroke.brush.kind == BrushKind.ERASER) erase(op)
                 is Op.AddStamp,
                 is Op.FloodFill -> Unit
             }
@@ -70,10 +67,10 @@ class FillsView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** An eraser stroke just drawn cuts into the fills. */
-    fun erase(eraser: StrokeData) {
+    /** An eraser stroke just drawn cuts into the fills, and so does its mirror image. */
+    fun erase(eraser: Op.AddStroke) {
         if (coloring == null) return
-        marks.stroke(pageCanvas, eraser)
+        for (data in eraser.drawn) marks.stroke(pageCanvas, data)
         invalidate()
     }
 

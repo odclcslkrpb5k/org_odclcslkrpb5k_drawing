@@ -40,12 +40,12 @@ private val SWATCHES =
     )
 
 /**
- * One page: home, brushes, the fill tool, stamps, undo and redo on the left, the page in the
- * middle, colors on the right. A page started from a coloring page that can no longer be read opens
- * without the fill tool (it has no regions, and floods only belong on pages without one). Nothing
- * is shown, and no touch is taken, until the page is read: a stroke can never land on a page that
- * is then replaced. A page that cannot be read is never written over; the screen closes instead.
- * The page is saved after every change and whenever the screen stops being in front.
+ * One page: home, brushes, the fill tool, stamps, the mirror, undo and redo on the left, the page
+ * in the middle, colors on the right. A page started from a coloring page that can no longer be
+ * read opens without the fill tool (it has no regions, and floods only belong on pages without
+ * one). Nothing is shown, and no touch is taken, until the page is read: a stroke can never land on
+ * a page that is then replaced. A page that cannot be read is never written over; the screen closes
+ * instead. The page is saved after every change and whenever the screen stops being in front.
  */
 class DrawingActivity : Activity() {
     private val surface by lazy { DrawingSurface(this) }
@@ -91,6 +91,18 @@ class DrawingActivity : Activity() {
             surface.arm(null)
             setFilling(!surface.filling)
         }
+    }
+
+    private val mirror by lazy {
+        iconButton(R.drawable.ic_mirror, "mirror") {}
+            .apply {
+                // Ringed while on, like a chosen tool.
+                setOnClickListener {
+                    closeTrays()
+                    surface.mirror = !surface.mirror
+                    background = toolShape(active = surface.mirror)
+                }
+            }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -183,8 +195,8 @@ class DrawingActivity : Activity() {
     }
 
     /**
-     * Home at the top; the fill tool (when the page can be filled), stamps, undo and redo at the
-     * bottom, under the child's hand.
+     * From the top: home, brushes, the fill tool (when the page can be filled), stamps and the
+     * mirror; undo and redo at the bottom, under the child's hand. Seven buttons fill the rail.
      */
     private fun toolsRail(fillable: Boolean): View =
         LinearLayout(this).apply {
@@ -199,9 +211,10 @@ class DrawingActivity : Activity() {
                 square(),
             )
             addView(brushes.button, square())
-            addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
             if (fillable) addView(bucket, square())
             addView(stamps.button, square())
+            addView(mirror, square())
+            addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
             addView(
                 iconButton(R.drawable.ic_undo, "undo") {
                     closeTrays()
@@ -273,7 +286,7 @@ class DrawingActivity : Activity() {
 
     private fun square() =
         LinearLayout.LayoutParams(dp(TARGET_DP), dp(TARGET_DP)).apply {
-            setMargins(0, dp(PAD), 0, dp(PAD))
+            setMargins(0, dp(RAIL_GAP), 0, dp(RAIL_GAP))
         }
 
     private fun pick(swatch: View, color: Argb) {
@@ -337,6 +350,8 @@ class DrawingActivity : Activity() {
         const val EXTRA_TEMPLATE = "template"
         private const val TAG = "DrawingActivity"
         private const val PAD = 12
+        /** Above and below each rail button: seven of them fit the tablet's 800 dp height. */
+        private const val RAIL_GAP = 10
         private const val SWATCH = 72
         private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT

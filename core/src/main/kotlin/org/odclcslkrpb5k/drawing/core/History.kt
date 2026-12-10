@@ -2,8 +2,15 @@ package org.odclcslkrpb5k.drawing.core
 
 /** One thing the child did to a page, which undo takes back. */
 sealed interface Op {
-    /** A finished stroke. */
-    data class AddStroke(val stroke: StrokeData) : Op
+    /**
+     * A finished stroke; [mirrored] (the mirror tool) also draws its mirror image across the page's
+     * middle, and one undo takes both.
+     */
+    data class AddStroke(val stroke: StrokeData, val mirrored: Boolean = false) : Op {
+        /** What is drawn: the stroke, then its mirror image when [mirrored]. */
+        val drawn: List<StrokeData>
+            get() = if (mirrored) listOf(stroke, stroke.mirrored()) else listOf(stroke)
+    }
 
     /** A stamp placed on the page. */
     data class AddStamp(val stamp: StampData) : Op

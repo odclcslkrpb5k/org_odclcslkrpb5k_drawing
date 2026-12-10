@@ -27,6 +27,12 @@ data class InputPoint(val x: Float, val y: Float, val elapsedMillis: Long, val p
  */
 data class StrokeData(val brush: BrushSpec, val points: List<InputPoint>)
 
+/**
+ * The stroke reflected across the page's vertical middle, left for right: what the mirror tool
+ * draws on the other half. Always taken from the saved stroke, so a replay draws it the same way.
+ */
+fun StrokeData.mirrored(): StrokeData = copy(points = points.map { it.copy(x = Page.WIDTH - it.x) })
+
 private const val MAX_BRUSH_SIZE = 1_000f
 private const val MAX_STROKE_MILLIS = 3_600_000L
 

@@ -87,7 +87,8 @@ fun arbOp(fills: Boolean = false, floods: Boolean = !fills): Arb<Op> =
             pick == 0 -> Op.AddStamp(stamp)
             pick == 1 && fills -> fill
             pick == 1 && floods -> flood
-            else -> Op.AddStroke(stroke)
+            // A mirrored stroke (version 7 on) on any page.
+            else -> Op.AddStroke(stroke, mirrored = pick == 3)
         }
     }
 

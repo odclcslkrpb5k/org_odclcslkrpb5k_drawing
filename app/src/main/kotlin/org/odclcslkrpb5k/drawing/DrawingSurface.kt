@@ -23,8 +23,8 @@ import org.odclcslkrpb5k.drawing.core.isSaveable
  * The page, bottom to top: a photo and a coloring page's fills, the strokes and stamps in the order
  * she made them (later ones over earlier ones; the eraser rubs out both, and fills made before it),
  * the coloring page's line art (so the lines stay crisp over scribbles), a stamp still selected,
- * then the stroke in progress on Ink's front buffer. It owns the page's history; every change goes
- * through [onChange].
+ * the mirror tool's guide and the live mirror image of a stroke, then the stroke in progress on
+ * Ink's front buffer. It owns the page's history; every change goes through [onChange].
  */
 class DrawingSurface(context: Context) : FrameLayout(context) {
     private val finished = FinishedStrokesView(context)
@@ -33,7 +33,8 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
     private val stampsView = StampsView(context)
     private val ink = InProgressStrokesView(context)
     private val viewToPage = Matrix()
-    private val strokes = FingerStrokes(ink, viewToPage, ::strokeFinished)
+    private val mirrorView = MirrorView(context).also { it.viewToPage = viewToPage }
+    private val strokes = FingerStrokes(ink, viewToPage, mirrorView, ::strokeFinished)
     private val stampGestures =
         StampGestures(
             stampsView,
@@ -81,6 +82,16 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
             if (fillGestures.on) stampGestures.release()
         }
 
+    /**
+     * The mirror tool: each stroke started while it is on is also drawn reflected across the page's
+     * middle, and one undo takes both halves. Fills and stamps are not mirrored.
+     */
+    var mirror: Boolean
+        get() = mirrorView.on
+        set(value) {
+            mirrorView.on = value
+        }
+
     /** Called on the main thread after every change to the page. */
     var onChange: (History) -> Unit = {}
 
@@ -117,10 +128,12 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
         }
         fills.pageToView = finished.pageToView
         lines.pageToView = finished.pageToView
+        mirrorView.pageToView = finished.pageToView
         addView(fills)
         addView(finished)
         addView(lines)
         addView(stampsView)
+        addView(mirrorView)
         addView(ink)
     }
 
@@ -188,15 +201,16 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun strokeFinished(data: StrokeData) {
+    private fun strokeFinished(data: StrokeData, mirrored: Boolean) {
         // A stroke now follows any stamp just placed, so that stamp can no longer be moved; a face
         // the child has chosen meanwhile stays chosen.
         stampGestures.release(disarm = false)
         if (data.isSaveable() && !history.isFull) {
-            history = history.apply(Op.AddStroke(data))
-            finished.add(data)
+            val op = Op.AddStroke(data, mirrored)
+            history = history.apply(op)
+            finished.add(op)
             // An eraser rubs out fills as well as strokes and stamps (never a photo or a line).
-            if (data.brush.kind == BrushKind.ERASER) fills.erase(data)
+            if (data.brush.kind == BrushKind.ERASER) fills.erase(op)
             onChange(history)
         } else {
             Log.w(TAG, "stroke not kept: not saveable or page full")
@@ -257,6 +271,7 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
         finished.invalidate()
         lines.invalidate()
         stampsView.invalidate()
+        mirrorView.invalidate()
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
@@ -270,7 +285,8 @@ class DrawingSurface(context: Context) : FrameLayout(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 requestUnbufferedDispatch(event)
-                strokes.start(event, BrushSpec(tool.kind, inkFor(tool, color), tool.size))
+                val brush = BrushSpec(tool.kind, inkFor(tool, color), tool.size)
+                strokes.start(event, brush, mirror)
             }
             MotionEvent.ACTION_MOVE -> strokes.move(event)
             MotionEvent.ACTION_POINTER_UP ->

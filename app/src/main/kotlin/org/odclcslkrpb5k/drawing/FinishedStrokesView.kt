@@ -13,7 +13,6 @@ import org.odclcslkrpb5k.drawing.core.Op
 import org.odclcslkrpb5k.drawing.core.Page
 import org.odclcslkrpb5k.drawing.core.Pixels
 import org.odclcslkrpb5k.drawing.core.StampData
-import org.odclcslkrpb5k.drawing.core.StrokeData
 
 /**
  * What she drew and stamped, in the order she did it, in one page-sized bitmap: a stroke drawn
@@ -40,9 +39,12 @@ class FinishedStrokesView(context: Context) : View(context) {
         page.eraseColor(Color.TRANSPARENT)
     }
 
-    /** Draws one more stroke on top of the page (an eraser cuts instead). */
-    fun add(data: StrokeData) {
-        marks.stroke(pageCanvas, data)
+    /**
+     * Draws one more stroke on top of the page, and its mirror image if it has one (an eraser cuts
+     * instead).
+     */
+    fun add(op: Op.AddStroke) {
+        for (data in op.drawn) marks.stroke(pageCanvas, data)
         invalidate()
     }
 
@@ -80,7 +82,7 @@ class FinishedStrokesView(context: Context) : View(context) {
             if (withoutNewestStamp && ops.lastOrNull() is Op.AddStamp) ops.dropLast(1) else ops
         for (op in drawn) {
             when (op) {
-                is Op.AddStroke -> marks.stroke(pageCanvas, op.stroke)
+                is Op.AddStroke -> for (data in op.drawn) marks.stroke(pageCanvas, data)
                 is Op.AddStamp -> art.draw(pageCanvas, op.stamp)
                 // Only floods that changed the page are kept, so one done again always changes it.
                 is Op.FloodFill -> if (!pour(op)) Log.w(TAG, "a saved flood changed nothing")

@@ -97,20 +97,23 @@ NEW_TILE="246 167"
 COLORING_TILE="702 167"
 SAVED_TILE="1158 167"
 FIRST_COLORING="702 167"
-FILL_BUTTON="84 594"
+# The drawing screen's left rail, top down: home, brushes, fill, stamps, mirror (each 162 px
+# apart); then a spacer; undo and redo at the bottom.
+FILL_BUTTON="84 423"
 # The brush button, under home, and its tray's slots in one row beside it.
-BRUSH_BUTTON="84 270"
+BRUSH_BUTTON="84 261"
 THICK_BRUSH="606 270"
 HIGHLIGHTER="774 270"
 ERASER="942 270"
 RED_SWATCH="1850 64"
 YELLOW_SWATCH="1850 260"
-HOME_BUTTON="84 102"
-# The drawing screen's left rail, top to bottom after a spacer: stamps, undo, redo; and the stamp
-# tray's first face (happy), beside the rail.
-STAMPS_BUTTON="84 762"
-UNDO_BUTTON="84 930"
-REDO_BUTTON="84 1098"
+HOME_BUTTON="84 99"
+# Stamps and the mirror, then undo and redo; and the stamp tray's first face (happy), beside the
+# rail.
+STAMPS_BUTTON="84 585"
+MIRROR_BUTTON="84 747"
+UNDO_BUTTON="84 939"
+REDO_BUTTON="84 1101"
 HAPPY_FACE="270 348"
 SAD_FACE="438 348"
 # The tray is four across: faces in rows one and two, clip art from row three (unicorn first).

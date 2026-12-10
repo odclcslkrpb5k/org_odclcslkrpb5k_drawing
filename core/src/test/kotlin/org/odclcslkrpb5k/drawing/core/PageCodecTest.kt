@@ -169,6 +169,23 @@ class PageCodecTest :
             }
         }
 
+        "a mirrored stroke in a version 6 page is refused, since version 6 had none" {
+            checkAll(arbStroke()) { stroke ->
+                val bytes = PageCodec.encode(History(listOf(Op.AddStroke(stroke, mirrored = true))))
+                bytes[4] = 6
+                PageCodec.decode(bytes) shouldBe Outcome.Err(DecodeError.OUT_OF_RANGE)
+            }
+        }
+
+        "a stroke keeps whether it is mirrored" {
+            checkAll(arbStroke()) { stroke ->
+                for (mirrored in listOf(false, true)) {
+                    val page = History(listOf(Op.AddStroke(stroke, mirrored)))
+                    PageCodec.decode(PageCodec.encode(page)) shouldBe Outcome.Ok(page)
+                }
+            }
+        }
+
         "a flood fill in a version 5 page is refused, since version 5 had none" {
             checkAll(arbFloodFill()) { flood ->
                 val bytes = PageCodec.encode(History(listOf(flood)))

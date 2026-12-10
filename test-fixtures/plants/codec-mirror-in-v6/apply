@@ -1,0 +1,1 @@
+sed -i 's/if (header.version >= MIRROR_SINCE) stroke/if (header.version >= 1) stroke/' core/src/main/kotlin/org/odclcslkrpb5k/drawing/core/PageCodec.kt
