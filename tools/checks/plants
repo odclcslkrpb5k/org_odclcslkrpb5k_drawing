@@ -20,8 +20,14 @@ for name in "${names[@]}"; do
   fi
   expect=$(cat "$plant/expect")
   log=$work.log
-  if (cd "$work" && bash -c "$(cat "$plant/command")") >"$log" 2>&1; then
+  # Each plant gets 20 minutes: a planted bug can make a test loop forever, and a hung plant once
+  # held a ship for two hours.
+  status=0
+  (cd "$work" && timeout 1200 bash -c "$(cat "$plant/command")") >"$log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ]; then
     echo "PLANT $name: survived (command exited 0)"; failed=1
+  elif [ "$status" -eq 124 ]; then
+    echo "PLANT $name: timed out after 20 minutes (a test that never ends?)"; failed=1
   elif grep -qE -- "$expect" "$log"; then
     echo "PLANT $name: caught"
   else
