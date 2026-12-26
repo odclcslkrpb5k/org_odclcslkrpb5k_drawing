@@ -10,3 +10,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 tools/ship/secrets_check.sh
 tools/ship/comments_check.sh
+
+# This repository is public: names kept private on this computer (agora's list) stay out of it. A
+# computer without that tool checks nothing here.
+guard="$HOME/.local/share/agora/guard-agora"
+if [ -x "$guard" ]; then "$guard" guard check; fi

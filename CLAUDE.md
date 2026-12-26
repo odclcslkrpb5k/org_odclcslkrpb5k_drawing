@@ -13,6 +13,8 @@ Deviations, each with its reason:
 - **RP-3:** notes live in the workspace repo's `claude-notes/`, shared by every app, not in this repo.
 - **SDK:** `targetSdk 36` with the large-screen resizability opt-out and a landscape lock; lint's
   `OldTargetApi`, `DiscouragedApi` and `NonResizeableActivity` are suppressed for that reason only.
+- **RP-4:** the two git hooks are local copies: they also run a private-names guard where the computer
+  has one (`~/.local/share/agora/guard-agora`), since this repository is public.
 - **TS-10:** two vendored ship-tool tests that need TypeScript's compiler are excluded by name
   (compose.yaml, `ship-tests`); this project has no TypeScript for `mutate` to type-check.
 - **TC-4:** Gradle has no minimum-release-age setting; no control yet.

@@ -1,8 +1,8 @@
 # Vendored from https://github.com/odclcslkrpb5k/paranoid-typescript, examples/, commit 04c926637d15452eae667c2a590304ef0ee13ec0 (RP-4).
 # path<TAB>mode<TAB>sha256<TAB>copied|local. A copied file must match exactly; a local file is
 # this project's own configuration of the tool, edited on purpose, and is not compared.
-.githooks/commit-msg	775	22e2324f4198c3f87dc4514e660ca9b206d830a48f9f5234b031028d5f6b32c6	copied
-.githooks/pre-commit	775	fe9e4498b725fd425b7684722c9ea1804f072ab215a582bd4acbc23598060f12	copied
+.githooks/commit-msg	775	b379136515d9dbc9e42ce5efd72c21c634f9b6e9356a7c79bef62156ac06020a	local
+.githooks/pre-commit	775	5523dd8ae8b70a79bc951901a4e7c6a84f8d4f5ca31162efc82dbcd5419a1af2	local
 test/ship/comments.test.ts	664	2b331d2edc06014afdd934aa0964a7c975fc86cfbd908fbd4fbc22443eb4b935	copied
 test/ship/commit.test.ts	664	7f4430a84b35a135af9debf9bc0793f4c5b2c237ceaf8c45ab4af1e91bca3a46	copied
 test/ship/gate.test.ts	664	77455087908cc878b354a90ce9d94d1b18e3f537134f667b1e88428d0f0f5246	local
